@@ -97,11 +97,11 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6964496,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13672368,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
-(function () {
+(async function () {
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
@@ -148,9 +148,28 @@ const engine = new Engine(GODOT_CONFIG);
 		initializing = false;
 	}
 
-	const missing = Engine.getMissingFeatures({
+
+	const HELP_JA = [
+		'起動に必要な機能（WebGL2など）が確認できませんでした。',
+		'端末が対応していても、一時的に失敗することがあります。次を試してみてください。',
+		'1. 開いているタブを減らして、Chromeを再起動してから開き直す',
+		'2. chrome://flags でWebGL関連のフラグを変更していたら、既定に戻す',
+		'3. Chromeの設定でハードウェアアクセラレーションが有効か確認する',
+		'それでもダメなら、PC版（Windows）zipでも自由に見られます:',
+		'https://eniairworks.github.io/eniair-village-map/village-map-windows.zip',
+	].join('\n');
+
+	let missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
 	});
+	// Transient WebGL2 context failures (many tabs, GPU process restart)
+	// can make the first check fail on capable devices; retry a few times.
+	for (let attempt = 0; missing.length !== 0 && attempt < 3; attempt++) {
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		missing = Engine.getMissingFeatures({
+			threads: GODOT_THREADS_ENABLED,
+		});
+	}
 
 	if (missing.length !== 0) {
 		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
@@ -173,8 +192,7 @@ const engine = new Engine(GODOT_CONFIG);
 			});
 		} else {
 			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
+			displayFailureNotice(HELP_JA + '\n\n(不足している機能: ' + missing.join(', ') + ')');
 		}
 	} else {
 		setStatusMode('progress');
@@ -190,7 +208,9 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 		}).then(() => {
 			setStatusMode('hidden');
-		}, displayFailureNotice);
+		}, (err) => {
+			displayFailureNotice(HELP_JA + '\n\n(' + (err instanceof Error ? err.message : err) + ')');
+		});
 	}
 }());
 		</script>
