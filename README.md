@@ -36,3 +36,5 @@ godot --path . --resolution 1280x720 -- aerial /tmp/shot.png
 - HUDフォントは Noto Sans CJK JP のサブセットです（`fonts/LICENSE.txt` 参照、SIL Open Font License 1.1）
 
 Eniair Works
+
+v0.3: 生成をフレーム分割し、静的オブジェクトをMultiMesh統合（約30,800→約2,000ノード）。スマホ/Webで生成中に落ちる問題への対策。
